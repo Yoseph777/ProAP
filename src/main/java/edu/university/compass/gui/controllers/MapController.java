@@ -97,8 +97,11 @@ public class MapController {
         double x = dorm.getLongitude() * scaleX + offsetX;
         double y = -dorm.getLatitude() * scaleY + offsetY;
 
-        // Color based on availability
-        double occupancyRate = 1.0 - (double) dorm.getAvailableRooms() / dorm.getTotalRooms();
+        // Color based on availability (guard against division by zero)
+        int total = dorm.getTotalRooms();
+        double occupancyRate = total > 0
+                ? 1.0 - (double) dorm.getAvailableRooms() / total
+                : 0.0;
         Color markerColor;
         if (occupancyRate < 0.5) {
             markerColor = Color.GREEN;
@@ -199,10 +202,11 @@ public class MapController {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("Dormitory Information");
         alert.setHeaderText(dorm.getBuildingName() + " [" + dorm.getBuildingCode() + "]");
+        String facilities = dorm.getFacilities();
         alert.setContentText(
                 "Total Rooms: " + dorm.getTotalRooms() + "\n" +
                         "Available: " + dorm.getAvailableRooms() + "\n" +
-                        "Facilities: " + dorm.getFacilities()
+                        "Facilities: " + (facilities != null && !facilities.isEmpty() ? facilities : "N/A")
         );
         alert.showAndWait();
     }

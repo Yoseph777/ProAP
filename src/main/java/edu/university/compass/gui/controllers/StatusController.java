@@ -1,6 +1,8 @@
 package edu.university.compass.gui.controllers;
 
 import edu.university.compass.fileprocessing.MaintenanceReportGenerator;
+import edu.university.compass.gui.cells.ActionButtonCell;
+import edu.university.compass.gui.cells.StatusCellFactory;
 import edu.university.compass.models.Complaint;
 import edu.university.compass.multithreading.BackgroundSyncService;
 import javafx.application.Platform;
@@ -9,10 +11,12 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
-import javafx.scene.paint.Color;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 
 import java.nio.file.Path;
@@ -45,6 +49,20 @@ public class StatusController {
         statusFilter.valueProperty().addListener((obs, old, newVal) -> applyFilters());
 
         complaintTable.setItems(filteredComplaints);
+
+        // Setup custom cell factories for status and actions columns
+        for (TableColumn<Complaint, ?> column : complaintTable.getColumns()) {
+            if ("Status".equals(column.getText())) {
+                @SuppressWarnings("unchecked")
+                TableColumn<Complaint, String> statusCol = (TableColumn<Complaint, String>) column;
+                statusCol.setCellFactory(new StatusCellFactory());
+            } else if ("Actions".equals(column.getText())) {
+                @SuppressWarnings("unchecked")
+                TableColumn<Complaint, Void> actionsCol = (TableColumn<Complaint, Void>) column;
+                actionsCol.setCellFactory(new ActionButtonCell());
+            }
+        }
+
         updateResultCount();
 
         // Setup sync service listener
@@ -162,7 +180,7 @@ public class StatusController {
 
     private VBox createDetailView(Complaint c) {
         VBox content = new VBox(10);
-        content.setPadding(new javafx.geometry.Insets(15));
+        content.setPadding(new Insets(15));
 
         content.getChildren().addAll(
                 createDetailRow("ID:", c.getId()),
@@ -171,7 +189,9 @@ public class StatusController {
                 createDetailRow("Category:", c.getCategory()),
                 createDetailRow("Status:", c.getStatus()),
                 createDetailRow("Submitted:",
-                        c.getSubmittedAt().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))),
+                        c.getSubmittedAt() != null
+                                ? c.getSubmittedAt().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+                                : "N/A"),
                 new Separator(),
                 new Label("Description:"),
                 new TextArea(c.getDescription()) {{
@@ -203,70 +223,5 @@ public class StatusController {
         Alert alert = new Alert(Alert.AlertType.WARNING);
         alert.setContentText(message);
         alert.showAndWait();
-    }
-}
-
-// Custom cell factory for status column with color coding
-class StatusCellFactory implements Callback<TableColumn<Complaint, String>, TableCell<Complaint, String>> {
-    @Override
-    public TableCell<Complaint, String> call(TableColumn<Complaint, String> param) {
-        return new TableCell<>() {
-            @Override
-            protected void updateItem(String item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || item == null) {
-                    setText(null);
-                    setGraphic(null);
-                } else {
-                    Text text = new Text(item);
-                    switch (item) {
-                        case "SUBMITTED" -> text.setFill(Color.ORANGE);
-                        case "IN_PROGRESS" -> text.setFill(Color.BLUE);
-                        case "RESOLVED" -> text.setFill(Color.GREEN);
-                        case "REJECTED" -> text.setFill(Color.RED);
-                        default -> text.setFill(Color.GRAY);
-                    }
-                    text.setStyle("-fx-font-weight: bold;");
-                    setGraphic(text);
-                }
-            }
-        };
-    }
-}
-
-// Custom cell factory for action buttons
-class ActionButtonCell implements Callback<TableColumn<Complaint, Void>, TableCell<Complaint, Void>> {
-    @Override
-    public TableCell<Complaint, Void> call(TableColumn<Complaint, Void> param) {
-        return new TableCell<>() {
-            private final Button viewBtn = new Button("👁 View");
-            private final Button cancelBtn = new Button("✖ Cancel");
-
-            {
-                viewBtn.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white; -fx-cursor: hand;");
-                cancelBtn.setStyle("-fx-background-color: #f44336; -fx-text-fill: white; -fx-cursor: hand;");
-
-                viewBtn.setOnAction(e -> {
-                    Complaint complaint = getTableView().getItems().get(getIndex());
-                    // Show detail view
-                });
-
-                cancelBtn.setOnAction(e -> {
-                    Complaint complaint = getTableView().getItems().get(getIndex());
-                    // Cancel complaint logic
-                });
-            }
-
-            @Override
-            protected void updateItem(Void item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty) {
-                    setGraphic(null);
-                } else {
-                    HBox buttons = new HBox(5, viewBtn, cancelBtn);
-                    setGraphic(buttons);
-                }
-            }
-        };
     }
 }

@@ -6,16 +6,18 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
+import java.util.List;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class BackgroundSyncService {
-    private final ScheduledExecutorService scheduler;
+    private ScheduledExecutorService scheduler;
     private final ExecutorService workerPool;
     private final AtomicBoolean isRunning;
     private final ObservableList<Complaint> syncedComplaints;
 
     private StatusUpdateListener statusListener;
+    private ScheduledFuture<?> scheduledFuture;
 
     public interface StatusUpdateListener {
         void onSyncComplete(int updatedCount);
@@ -23,11 +25,7 @@ public class BackgroundSyncService {
     }
 
     public BackgroundSyncService() {
-        this.scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "COMPASS-Sync");
-            t.setDaemon(true);
-            return t;
-        });
+        this.scheduler = createScheduler();
         this.workerPool = Executors.newFixedThreadPool(4, r -> {
             Thread t = new Thread(r, "COMPASS-Worker");
             t.setDaemon(true);
@@ -37,11 +35,31 @@ public class BackgroundSyncService {
         this.syncedComplaints = FXCollections.observableArrayList();
     }
 
+    private ScheduledExecutorService createScheduler() {
+        return Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "COMPASS-Sync");
+            t.setDaemon(true);
+            return t;
+        });
+    }
+
     public void startPeriodicSync(long intervalSeconds) {
-        if (isRunning.get()) return;
+        if (isRunning.get()) {
+            // Cancel the existing scheduled task if any
+            if (scheduledFuture != null) {
+                scheduledFuture.cancel(false);
+            }
+        }
         isRunning.set(true);
 
-        scheduler.scheduleAtFixedRate(() -> {
+        // If scheduler was shut down, create a new one
+        if (scheduler.isShutdown()) {
+            scheduler = createScheduler();
+        }
+
+        long effectiveInterval = intervalSeconds <= 0 ? 30 : intervalSeconds;
+
+        scheduledFuture = scheduler.scheduleAtFixedRate(() -> {
             try {
                 performSync();
             } catch (Exception e) {
@@ -51,7 +69,7 @@ public class BackgroundSyncService {
                     }
                 });
             }
-        }, 0, intervalSeconds, TimeUnit.SECONDS);
+        }, 0, effectiveInterval, TimeUnit.SECONDS);
     }
 
     private void performSync() {
@@ -88,6 +106,9 @@ public class BackgroundSyncService {
 
     public void stopSync() {
         isRunning.set(false);
+        if (scheduledFuture != null) {
+            scheduledFuture.cancel(false);
+        }
         scheduler.shutdown();
         workerPool.shutdown();
     }

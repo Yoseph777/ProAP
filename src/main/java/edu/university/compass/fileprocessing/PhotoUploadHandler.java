@@ -9,6 +9,7 @@ import java.nio.file.*;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
+import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -93,7 +94,10 @@ public class PhotoUploadHandler {
         int newWidth = (int) (width * scale);
         int newHeight = (int) (height * scale);
 
-        BufferedImage resized = new BufferedImage(newWidth, newHeight, original.getType());
+        // Use TYPE_INT_ARGB to support both PNG (with alpha) and JPEG
+        int imageType = original.getType() == BufferedImage.TYPE_CUSTOM
+                ? BufferedImage.TYPE_INT_ARGB : original.getType();
+        BufferedImage resized = new BufferedImage(newWidth, newHeight, imageType);
         Graphics2D g = resized.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                 RenderingHints.VALUE_INTERPOLATION_BILINEAR);
@@ -107,8 +111,8 @@ public class PhotoUploadHandler {
         if (!Files.exists(directory)) return;
 
         try (var files = Files.list(directory)) {
-            var sortedFiles = files
-                    .sorted(Comparator.comparingLong(p -> {
+            List<Path> sortedFiles = files
+                    .sorted(Comparator.comparingLong((Path p) -> {
                         try {
                             return Files.getLastModifiedTime(p).toMillis();
                         } catch (IOException e) {

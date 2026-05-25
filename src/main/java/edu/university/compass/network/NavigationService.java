@@ -1,10 +1,10 @@
 // Navigation Service using OSRM/Mapbox
 package edu.university.compass.network;
 
-import javax.json.Json;
-import javax.json.JsonArray;
-import javax.json.JsonObject;
-import javax.json.JsonReader;
+import jakarta.json.Json;
+import jakarta.json.JsonArray;
+import jakarta.json.JsonObject;
+import jakarta.json.JsonReader;
 import java.io.StringReader;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -68,8 +68,8 @@ public class NavigationService {
                         for (int i = 0; i < routeSteps.size(); i++) {
                             JsonObject step = routeSteps.getJsonObject(i);
                             steps.add(new RouteStep(
-                                    step.getString("maneuver", "").get("instruction") != null
-                                            ? step.getJsonObject("maneuver").getString("instruction")
+                                    step.getJsonObject("maneuver") != null
+                                            ? step.getJsonObject("maneuver").getString("instruction", "Continue")
                                             : "Continue",
                                     step.getJsonNumber("distance").doubleValue(),
                                     step.getJsonNumber("duration").doubleValue()

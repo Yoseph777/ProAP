@@ -2,6 +2,7 @@ package edu.university.compass.network;
 
 import edu.university.compass.models.Complaint;
 import java.io.*;
+import java.util.List;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
@@ -55,19 +56,24 @@ public class ReportService {
                 "status": "%s"
             }
             """,
-                complaint.getId(),
+                escapeJson(complaint.getId()),
                 escapeJson(complaint.getDormName()),
                 escapeJson(complaint.getRoomNumber()),
                 escapeJson(complaint.getCategory()),
                 escapeJson(complaint.getDescription()),
-                escapeJson(complaint.getPhotoPath()),
-                complaint.getSubmittedAt().toString(),
-                complaint.getStatus()
+                escapeJson(complaint.getPhotoPath() != null ? complaint.getPhotoPath() : ""),
+                complaint.getSubmittedAt() != null ? complaint.getSubmittedAt().toString() : "",
+                escapeJson(complaint.getStatus())
         );
     }
 
     private String escapeJson(String value) {
-        return value.replace("\"", "\\\"").replace("\n", "\\n");
+        if (value == null) return "";
+        return value.replace("\\", "\\\\")
+                    .replace("\"", "\\\"")
+                    .replace("\n", "\\n")
+                    .replace("\r", "\\r")
+                    .replace("\t", "\\t");
     }
 
     private void storeOfflineComplaint(Complaint complaint) {

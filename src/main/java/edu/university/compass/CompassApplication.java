@@ -5,7 +5,6 @@ import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.image.Image;
 import javafx.stage.Stage;
 
 public class CompassApplication extends Application {
@@ -19,11 +18,10 @@ public class CompassApplication extends Application {
 
         Scene scene = new Scene(root, 1200, 800);
         scene.getStylesheets().add(
-                getClass().getResource("/fxml/styles/compass.css").toExternalForm()
+                getClass().getResource("/styles/compass.css").toExternalForm()
         );
 
         primaryStage.setTitle("COMPASS - Complaint, Pathway, And Support Services");
-        primaryStage.getIcons().add(new Image("/images/compass_icon.png"));
         primaryStage.setScene(scene);
         primaryStage.setMinWidth(900);
         primaryStage.setMinHeight(600);

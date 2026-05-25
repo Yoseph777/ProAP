@@ -27,9 +27,13 @@ public class WebController {
     public ResponseEntity<Map<String, Object>> submitComplaint(
             @RequestBody Complaint complaint) {
 
-        if (complaint.getId() == null) {
+        if (complaint.getId() == null || complaint.getId().isEmpty()) {
             complaint.setId("CMP-" + UUID.randomUUID().toString()
                     .substring(0, 8).toUpperCase());
+        }
+
+        if (complaint.getStatus() == null || complaint.getStatus().isEmpty()) {
+            complaint.setStatus("SUBMITTED");
         }
 
         complaintStore.put(complaint.getId(), complaint);
