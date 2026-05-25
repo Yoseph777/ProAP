@@ -56,9 +56,6 @@
                 <cellValueFactory>
                     <PropertyValueFactory property="status"/>
                 </cellValueFactory>
-                <cellFactory>
-                    <StatusCellFactory/>
-                </cellFactory>
             </TableColumn>
             <TableColumn text="Submitted" prefWidth="160">
                 <cellValueFactory>
@@ -66,9 +63,6 @@
                 </cellValueFactory>
             </TableColumn>
             <TableColumn text="Actions" prefWidth="100">
-                <cellFactory>
-                    <ActionButtonCell/>
-                </cellFactory>
             </TableColumn>
         </columns>
         <placeholder>

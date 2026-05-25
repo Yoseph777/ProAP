@@ -3,7 +3,6 @@ package edu.university.compass.fileprocessing;
 
 import edu.university.compass.models.Complaint;
 
-import java.awt.List;
 import java.io.*;
 import java.nio.file.*;
 import java.time.LocalDateTime;
@@ -14,7 +13,7 @@ public class MaintenanceReportGenerator {
 
     public enum ReportFormat { PDF, CSV, HTML }
 
-    public Path generateReport(java.awt.List<Complaint> complaints, ReportFormat format) {
+    public Path generateReport(List<Complaint> complaints, ReportFormat format) {
         return switch (format) {
             case CSV -> generateCsvReport(complaints);
             case HTML -> generateHtmlReport(complaints);
@@ -22,7 +21,7 @@ public class MaintenanceReportGenerator {
         };
     }
 
-    private Path generateCsvReport(java.awt.List<Complaint> complaints) {
+    private Path generateCsvReport(List<Complaint> complaints) {
         Path reportPath = Paths.get("reports/maintenance_report_" +
                 LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".csv");
 
@@ -59,7 +58,7 @@ public class MaintenanceReportGenerator {
         }
     }
 
-    private Path generateHtmlReport(java.awt.List<Complaint> complaints) {
+    private Path generateHtmlReport(List<Complaint> complaints) {
         Path reportPath = Paths.get("reports/maintenance_report_" +
                 LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".html");
 

@@ -1,18 +1,13 @@
 package edu.university.compass.gui.controllers;
 
-import edu.university.compass.CompassApplication;
 import edu.university.compass.multithreading.BackgroundSyncService;
-import edu.university.compass.multithreading.SearchOptimizer;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.stage.FileChooser;
-import javafx.stage.Stage;
 
 import java.io.File;
 import java.time.LocalDateTime;

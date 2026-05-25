@@ -1,0 +1,70 @@
+/* compass.css */
+.root {
+    -fx-font-family: "Segoe UI", Arial, sans-serif;
+    -fx-font-size: 13px;
+}
+
+.main-container {
+    -fx-background-color: #f5f5f5;
+}
+
+.header-bar {
+    -fx-background-color: #1a237e;
+    -fx-padding: 10px 20px;
+}
+
+.app-title {
+    -fx-text-fill: white;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+.section-title {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1a237e;
+}
+
+.primary-button {
+    -fx-background-color: #2196F3;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-padding: 8px 20px;
+    -fx-cursor: hand;
+}
+
+.primary-button:hover {
+    -fx-background-color: #1976D2;
+}
+
+.status-indicator {
+    -fx-text-fill: #4CAF50;
+    -fx-font-size: 12px;
+}
+
+.status-bar {
+    -fx-background-color: #e0e0e0;
+    -fx-padding: 5px 15px;
+}
+
+.status-message {
+    -fx-padding: 10px;
+    -fx-border-radius: 5px;
+}
+
+.status-success {
+    -fx-background-color: #C8E6C9;
+    -fx-text-fill: #2E7D32;
+}
+
+.status-error {
+    -fx-background-color: #FFCDD2;
+    -fx-text-fill: #C62828;
+}
+
+.map-tooltip {
+    -fx-background-color: rgba(0,0,0,0.75);
+    -fx-text-fill: white;
+    -fx-padding: 8px;
+    -fx-border-radius: 4px;
+}

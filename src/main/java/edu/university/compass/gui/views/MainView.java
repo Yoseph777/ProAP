@@ -24,7 +24,7 @@ public class MainView {
 
         // Apply stylesheet
         String cssPath = getClass()
-                .getResource("/fxml/styles/compass.css")
+                .getResource("/styles/compass.css")
                 .toExternalForm();
         scene.getStylesheets().add(cssPath);
     }

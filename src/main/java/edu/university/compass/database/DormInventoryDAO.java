@@ -4,6 +4,7 @@ import edu.university.compass.models.DormLocation;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class DormInventoryDAO {
     private static final String DB_URL = "jdbc:sqlite:compass.db";
@@ -74,7 +75,9 @@ public class DormInventoryDAO {
                         rs.getDouble("latitude"),
                         rs.getDouble("longitude"),
                         rs.getInt("total_rooms"),
-                        rs.getInt("available_rooms")
+                        rs.getInt("available_rooms"),
+                        rs.getString("facilities"),
+                        rs.getString("campus_zone")
                 );
                 locations.add(dorm);
             }
@@ -97,5 +100,35 @@ public class DormInventoryDAO {
         } catch (SQLException e) {
             e.printStackTrace();
         }
+    }
+
+    /**
+     * Get room inventory for a specific building.
+     * Returns a list of maps, each representing a room with its details.
+     */
+    public List<Map<String, Object>> getRoomInventory(String buildingCode) {
+        List<Map<String, Object>> rooms = new ArrayList<>();
+        String sql = "SELECT * FROM room_inventory WHERE building_code = ? ORDER BY floor, room_number";
+
+        try (Connection conn = DriverManager.getConnection(DB_URL);
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, buildingCode);
+            ResultSet rs = pstmt.executeQuery();
+
+            while (rs.next()) {
+                Map<String, Object> room = new java.util.HashMap<>();
+                room.put("roomId", rs.getString("room_id"));
+                room.put("buildingCode", rs.getString("building_code"));
+                room.put("roomNumber", rs.getString("room_number"));
+                room.put("floor", rs.getInt("floor"));
+                room.put("roomType", rs.getString("room_type"));
+                room.put("occupancyStatus", rs.getString("occupancy_status"));
+                room.put("lastInspected", rs.getDate("last_inspected"));
+                rooms.add(room);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return rooms;
     }
 }
