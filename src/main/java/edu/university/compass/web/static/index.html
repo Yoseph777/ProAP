@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COMPASS - Web Portal</title>
+    <link rel="stylesheet" href="/css/compass-web.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+<nav class="navbar">
+    <div class="nav-brand">
+        <span class="logo">🧭</span>
+        <h1>COMPASS</h1>
+    </div>
+    <div class="nav-links">
+        <a href="#map" class="active" onclick="showTab('map')">🗺 Map</a>
+        <a href="#report" onclick="showTab('report')">📝 Report</a>
+        <a href="#status" onclick="showTab('status')">📊 Status</a>
+    </div>
+    <div class="nav-status">
+        <span id="connectionDot" class="dot green"></span>
+        <span id="lastSync">Last sync: --:--:--</span>
+    </div>
+</nav>
+
+<main>
+    <!-- Map Tab -->
+    <section id="mapTab" class="tab-content active">
+        <div class="map-controls">
+            <input type="text" id="mapSearch"
+                   placeholder="🔍 Search buildings..."
+                   oninput="filterMarkers()">
+            <select id="campusFilter" onchange="filterMarkers()">
+                <option value="all">All Campus</option>
+                <option value="north">North Campus</option>
+                <option value="south">South Campus</option>
+                <option value="east">East Campus</option>
+                <option value="west">West Campus</option>
+            </select>
+        </div>
+        <div id="map" class="map-container"></div>
+        <div id="dormInfo" class="dorm-info-panel" style="display:none;">
+            <h3 id="dormName"></h3>
+            <div class="dorm-stats">
+                <div class="stat">
+                    <span class="stat-label">Total Rooms</span>
+                    <span id="totalRooms" class="stat-value">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Available</span>
+                    <span id="availableRooms" class="stat-value">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Occupancy</span>
+                    <span id="occupancyRate" class="stat-value">0%</span>
+                </div>
+            </div>
+            <button onclick="navigateToDorm()" class="btn primary">
+                🚶 Navigate Here
+            </button>
+            <button onclick="reportIssue()" class="btn secondary">
+                📝 Report Issue
+            </button>
+        </div>
+    </section>
+
+    <!-- Report Tab -->
+    <section id="reportTab" class="tab-content">
+        <div class="form-container">
+            <h2>Report a Maintenance Issue</h2>
+            <form id="complaintForm" onsubmit="submitComplaint(event)">
+                <div class="form-group">
+                    <label for="dormSelect">Dormitory</label>
+                    <select id="dormSelect" required>
+                        <option value="">Select dormitory...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="roomInput">Room Number</label>
+                    <input type="text" id="roomInput"
+                           placeholder="e.g., A-204" required>
+                </div>
+                <div class="form-group">
+                    <label for="categorySelect">Category</label>
+                    <select id="categorySelect" required>
+                        <option value="">Select category...</option>
+                        <option>Plumbing</option>
+                        <option>Electrical</option>
+                        <option>Furniture</option>
+                        <option>HVAC</option>
+                        <option>Internet</option>
+                        <option>Cleaning</option>
+                        <option>Pest Control</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Severity</label>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="severity"
+                                   value="low" checked> Low
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="severity"
+                                   value="medium"> Medium
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="severity"
+                                   value="high"> High (Emergency)
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="descriptionInput">Description</label>
+                    <textarea id="descriptionInput" rows="4"
+                              placeholder="Describe the issue in detail..."
+                              required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Photo (optional)</label>
+                    <input type="file" id="photoUpload"
+                           accept="image/*"
+                           onchange="previewPhoto(event)">
+                    <img id="photoPreview" class="photo-preview"
+                         style="display:none;">
+                </div>
+                <div class="form-actions">
+                    <button type="button" onclick="clearForm()"
+                            class="btn">Clear</button>
+                    <button type="submit" class="btn primary">
+                        🚀 Submit Complaint
+                    </button>
+                </div>
+            </form>
+            <div id="formMessage" class="form-message" style="display:none;"></div>
+        </div>
+    </section>
+
+    <!-- Status Tab -->
+    <section id="statusTab" class="tab-content">
+        <div class="status-container">
+            <h2>Complaint Status Tracker</h2>
+            <div class="status-controls">
+                <input type="text" id="statusSearch"
+                       placeholder="🔍 Search complaints..."
+                       oninput="filterComplaints()">
+                <select id="statusFilter" onchange="filterComplaints()">
+                    <option value="all">All Status</option>
+                    <option value="SUBMITTED">Submitted</option>
+                    <option value="IN_PROGRESS">In Progress</option>
+                    <option value="RESOLVED">Resolved</option>
+                    <option value="REJECTED">Rejected</option>
+                </select>
+            </div>
+            <table id="complaintsTable">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Dormitory</th>
+                    <th>Room</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th>Submitted</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody id="complaintsBody">
+                <tr class="empty-row">
+                    <td colspan="7">No complaints found</td>
+                </tr>
+                </tbody>
+            </table>
+            <div class="status-footer">
+                <span id="resultCount">Showing 0 complaints</span>
+                <button onclick="exportReport()" class="btn">
+                    📄 Export CSV
+                </button>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script src="/js/compass-web.js"></script>
+</body>
+</html>

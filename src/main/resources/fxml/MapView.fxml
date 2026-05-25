@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.canvas.*?>
+<?import javafx.geometry.Insets?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="edu.university.compass.gui.controllers.MapController"
+      styleClass="map-container" spacing="10"
+      padding="15">
+
+    <HBox spacing="15" alignment="CENTER_LEFT">
+        <TextField fx:id="searchField" promptText="Search dorm or building..."
+                   HBox.hgrow="ALWAYS" onKeyReleased="#handleSearch"/>
+        <ComboBox fx:id="filterComboBox" promptText="Filter by facility">
+            <items>
+                <FXCollections fx:factory="observableArrayList">
+                    <String fx:value="All"/>
+                    <String fx:value="North Campus"/>
+                    <String fx:value="South Campus"/>
+                    <String fx:value="East Campus"/>
+                    <String fx:value="West Campus"/>
+                </FXCollections>
+            </items>
+        </ComboBox>
+        <Button text="🔍 Search" onAction="#handleSearch"/>
+    </HBox>
+
+    <SplitPane dividerPositions="0.7" VBox.vgrow="ALWAYS">
+        <AnchorPane>
+            <Canvas fx:id="mapCanvas" width="800" height="600"
+                    AnchorPane.topAnchor="0" AnchorPane.leftAnchor="0"
+                    AnchorPane.rightAnchor="0" AnchorPane.bottomAnchor="0"/>
+            <Label fx:id="tooltipLabel" visible="false"
+                   styleClass="map-tooltip"
+                   AnchorPane.topAnchor="10" AnchorPane.leftAnchor="10"/>
+        </AnchorPane>
+
+        <VBox styleClass="dorm-info-panel" spacing="10"
+              padding="10" minWidth="250">
+            <Label text="Dormitory Information" styleClass="section-title"/>
+            <Separator/>
+            <ListView fx:id="dormListView" VBox.vgrow="ALWAYS"/>
+            <Button text="Navigate To Selected" maxWidth="Infinity"
+                    onAction="#handleNavigate" styleClass="action-button"/>
+            <Button text="View Room Availability" maxWidth="Infinity"
+                    onAction="#handleViewRooms"/>
+        </VBox>
+    </SplitPane>
+</VBox>

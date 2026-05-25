@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.geometry.Insets?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="edu.university.compass.gui.controllers.ComplaintController"
+      styleClass="complaint-container" spacing="15"
+      padding="25">
+
+    <Label text="Report a Maintenance Issue" styleClass="section-title"/>
+
+    <GridPane hgap="15" vgap="12">
+        <columnConstraints>
+            <ColumnConstraints percentWidth="20"/>
+            <ColumnConstraints percentWidth="80"/>
+        </columnConstraints>
+
+        <!-- Dormitory -->
+        <Label text="Dormitory:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+        <ComboBox fx:id="dormComboBox" promptText="Select your dormitory"
+                  GridPane.rowIndex="0" GridPane.columnIndex="1"
+                  maxWidth="Infinity"/>
+
+        <!-- Room Number -->
+        <Label text="Room Number:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+        <TextField fx:id="roomField" promptText="e.g., A-204"
+                   GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+        <!-- Category -->
+        <Label text="Category:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+        <ComboBox fx:id="categoryComboBox" promptText="Select issue category"
+                  GridPane.rowIndex="2" GridPane.columnIndex="1">
+            <items>
+                <FXCollections fx:factory="observableArrayList">
+                    <String fx:value="Plumbing"/>
+                    <String fx:value="Electrical"/>
+                    <String fx:value="Furniture"/>
+                    <String fx:value="HVAC"/>
+                    <String fx:value="Internet"/>
+                    <String fx:value="Cleaning"/>
+                    <String fx:value="Pest Control"/>
+                    <String fx:value="Other"/>
+                </FXCollections>
+            </items>
+        </ComboBox>
+
+        <!-- Severity -->
+        <Label text="Severity:" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+        <HBox spacing="15" GridPane.rowIndex="3" GridPane.columnIndex="1">
+            <RadioButton fx:id="lowRadio" text="Low" selected="true"
+                         toggleGroup="$severityGroup"/>
+            <RadioButton fx:id="mediumRadio" text="Medium"
+                         toggleGroup="$severityGroup"/>
+            <RadioButton fx:id="highRadio" text="High (Emergency)"
+                         toggleGroup="$severityGroup"/>
+        </HBox>
+        <fx:define>
+            <ToggleGroup fx:id="severityGroup"/>
+        </fx:define>
+
+        <!-- Description -->
+        <Label text="Description:" GridPane.rowIndex="4" GridPane.columnIndex="0"
+               GridPane.valignment="TOP"/>
+        <TextArea fx:id="descriptionArea" promptText="Describe the issue in detail..."
+                  GridPane.rowIndex="4" GridPane.columnIndex="1"
+                  prefRowCount="4" wrapText="true"/>
+
+        <!-- Photo Upload -->
+        <Label text="Photo:" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+        <VBox spacing="8" GridPane.rowIndex="5" GridPane.columnIndex="1">
+            <Button text="📷 Upload Photo" onAction="#handlePhotoUpload"
+                    styleClass="upload-button"/>
+            <ImageView fx:id="photoPreview" fitWidth="200" fitHeight="150"
+                       preserveRatio="true" visible="false"/>
+            <Label fx:id="photoName" visible="false" styleClass="file-label"/>
+        </VBox>
+    </GridPane>
+
+    <Separator/>
+
+    <HBox spacing="15" alignment="CENTER_RIGHT">
+        <Button text="Clear Form" onAction="#handleClear" styleClass="secondary-button"/>
+        <Button text="💾 Save Draft" onAction="#handleSaveDraft"/>
+        <Button text="🚀 Submit Complaint" onAction="#handleSubmit"
+                styleClass="primary-button" defaultButton="true"/>
+    </HBox>
+
+    <Label fx:id="statusLabel" styleClass="status-message" visible="false"/>
+</VBox>

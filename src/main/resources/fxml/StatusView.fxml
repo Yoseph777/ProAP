@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.control.cell.*?>
+<?import javafx.geometry.Insets?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="edu.university.compass.gui.controllers.StatusController"
+      styleClass="status-container" spacing="15"
+      padding="25">
+
+    <HBox spacing="15" alignment="CENTER_LEFT">
+        <Label text="Complaint Status Tracker" styleClass="section-title"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <TextField fx:id="searchStatusField" promptText="Search by ID or Dorm..."
+                   prefWidth="250"/>
+        <ComboBox fx:id="statusFilter" promptText="Filter by Status">
+            <items>
+                <FXCollections fx:factory="observableArrayList">
+                    <String fx:value="All"/>
+                    <String fx:value="SUBMITTED"/>
+                    <String fx:value="IN_PROGRESS"/>
+                    <String fx:value="RESOLVED"/>
+                    <String fx:value="REJECTED"/>
+                </FXCollections>
+            </items>
+        </ComboBox>
+        <Button text="🔄 Refresh" onAction="#handleRefresh"/>
+    </HBox>
+
+    <TableView fx:id="complaintTable" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn text="ID" prefWidth="100">
+                <cellValueFactory>
+                    <PropertyValueFactory property="id"/>
+                </cellValueFactory>
+            </TableColumn>
+            <TableColumn text="Dormitory" prefWidth="150">
+                <cellValueFactory>
+                    <PropertyValueFactory property="dormName"/>
+                </cellValueFactory>
+            </TableColumn>
+            <TableColumn text="Room" prefWidth="80">
+                <cellValueFactory>
+                    <PropertyValueFactory property="roomNumber"/>
+                </cellValueFactory>
+            </TableColumn>
+            <TableColumn text="Category" prefWidth="120">
+                <cellValueFactory>
+                    <PropertyValueFactory property="category"/>
+                </cellValueFactory>
+            </TableColumn>
+            <TableColumn text="Status" prefWidth="120">
+                <cellValueFactory>
+                    <PropertyValueFactory property="status"/>
+                </cellValueFactory>
+                <cellFactory>
+                    <StatusCellFactory/>
+                </cellFactory>
+            </TableColumn>
+            <TableColumn text="Submitted" prefWidth="160">
+                <cellValueFactory>
+                    <PropertyValueFactory property="submittedAt"/>
+                </cellValueFactory>
+            </TableColumn>
+            <TableColumn text="Actions" prefWidth="100">
+                <cellFactory>
+                    <ActionButtonCell/>
+                </cellFactory>
+            </TableColumn>
+        </columns>
+        <placeholder>
+            <Label text="No complaints found. Submit one from the Report Issue tab!"/>
+        </placeholder>
+    </TableView>
+
+    <HBox spacing="10" alignment="CENTER_RIGHT">
+        <Label fx:id="resultCount" text="Showing 0 complaints"/>
+        <Button text="Export to CSV" onAction="#handleExportCsv"/>
+        <Button text="View Details" onAction="#handleViewDetails"/>
+    </HBox>
+
+    <!-- Detail Popup will be shown as a Dialog -->
+</VBox>
