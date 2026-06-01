@@ -1,12 +1,13 @@
 package edu.university.compass.gui.controllers;
 
+import edu.university.compass.database.DormInventoryDAO;
 import edu.university.compass.fileprocessing.MaintenanceReportGenerator;
 import edu.university.compass.gui.cells.ActionButtonCell;
+import edu.university.compass.gui.cells.SeverityCellFactory;
 import edu.university.compass.gui.cells.StatusCellFactory;
 import edu.university.compass.models.Complaint;
 import edu.university.compass.multithreading.BackgroundSyncService;
 import javafx.application.Platform;
-import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
@@ -35,14 +36,16 @@ public class StatusController {
     private ObservableList<Complaint> allComplaints;
     private FilteredList<Complaint> filteredComplaints;
     private BackgroundSyncService syncService;
+    private DormInventoryDAO dormDAO;
 
     @FXML
     public void initialize() {
+        dormDAO = new DormInventoryDAO();
         allComplaints = FXCollections.observableArrayList();
         filteredComplaints = new FilteredList<>(allComplaints, p -> true);
 
-        // Load sample data (in real app, load from DB/service)
-        loadSampleComplaints();
+        // Load complaints from database
+        loadComplaintsFromDatabase();
 
         // Setup filtering
         searchStatusField.textProperty().addListener((obs, old, newVal) -> applyFilters());
@@ -56,6 +59,10 @@ public class StatusController {
                 @SuppressWarnings("unchecked")
                 TableColumn<Complaint, String> statusCol = (TableColumn<Complaint, String>) column;
                 statusCol.setCellFactory(new StatusCellFactory());
+            } else if ("Severity".equals(column.getText())) {
+                @SuppressWarnings("unchecked")
+                TableColumn<Complaint, String> severityCol = (TableColumn<Complaint, String>) column;
+                severityCol.setCellFactory(new SeverityCellFactory());
             } else if ("Actions".equals(column.getText())) {
                 @SuppressWarnings("unchecked")
                 TableColumn<Complaint, Void> actionsCol = (TableColumn<Complaint, Void>) column;
@@ -72,7 +79,7 @@ public class StatusController {
             public void onSyncComplete(int updatedCount) {
                 Platform.runLater(() -> {
                     // Reload data after sync
-                    loadFromRemote();
+                    loadComplaintsFromDatabase();
                 });
             }
 
@@ -83,30 +90,10 @@ public class StatusController {
         });
     }
 
-    private void loadSampleComplaints() {
-        allComplaints.addAll(
-                createComplaint("CMP-A1B2C3", "Anderson Hall", "A-204", "Plumbing",
-                        "Leaking faucet in bathroom sink", "IN_PROGRESS"),
-                createComplaint("CMP-D4E5F6", "Baker House", "B-312", "Electrical",
-                        "Flickering lights in corridor", "SUBMITTED"),
-                createComplaint("CMP-G7H8I9", "Collins Residence", "C-105", "HVAC",
-                        "AC not cooling properly", "RESOLVED"),
-                createComplaint("CMP-J1K2L3", "Davidson Dormitory", "D-401", "Furniture",
-                        "Broken desk drawer", "SUBMITTED"),
-                createComplaint("CMP-M4N5O6", "Edwards Hall", "E-218", "Internet",
-                        "No WiFi connectivity", "IN_PROGRESS")
-        );
-    }
-
-    private Complaint createComplaint(String id, String dorm, String room,
-                                      String category, String desc, String status) {
-        Complaint c = new Complaint(id, dorm, room, category, desc);
-        c.setStatus(status);
-        return c;
-    }
-
-    private void loadFromRemote() {
-        // Fetch updated complaints from server
+    private void loadComplaintsFromDatabase() {
+        List<Complaint> complaints = dormDAO.getAllComplaints();
+        allComplaints.setAll(complaints);
+        updateResultCount();
     }
 
     private void applyFilters() {
@@ -116,8 +103,9 @@ public class StatusController {
         Predicate<Complaint> predicate = complaint -> {
             boolean matchesSearch = searchText.isEmpty() ||
                     complaint.getId().toLowerCase().contains(searchText) ||
-                    complaint.getDormName().toLowerCase().contains(searchText) ||
-                    complaint.getRoomNumber().toLowerCase().contains(searchText);
+                    (complaint.getDormName() != null && complaint.getDormName().toLowerCase().contains(searchText)) ||
+                    complaint.getRoomNumber().toLowerCase().contains(searchText) ||
+                    complaint.getCategory().toLowerCase().contains(searchText);
 
             boolean matchesStatus = statusFilterValue == null ||
                     "All".equals(statusFilterValue) ||
@@ -137,6 +125,7 @@ public class StatusController {
 
     @FXML
     private void handleRefresh() {
+        loadComplaintsFromDatabase();
         syncService.startPeriodicSync(0); // Immediate sync
     }
 
@@ -184,10 +173,13 @@ public class StatusController {
 
         content.getChildren().addAll(
                 createDetailRow("ID:", c.getId()),
-                createDetailRow("Dormitory:", c.getDormName()),
+                createDetailRow("Building:", c.getDormName() != null ? c.getDormName() : c.getDormitoryCode()),
                 createDetailRow("Room:", c.getRoomNumber()),
                 createDetailRow("Category:", c.getCategory()),
+                createDetailRow("Severity:", c.getSeverity() != null ? c.getSeverity() : "low"),
                 createDetailRow("Status:", c.getStatus()),
+                createDetailRow("Assigned To:", c.getAssignedTo() != null && !c.getAssignedTo().isEmpty()
+                        ? c.getAssignedTo() : "Unassigned"),
                 createDetailRow("Submitted:",
                         c.getSubmittedAt() != null
                                 ? c.getSubmittedAt().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))

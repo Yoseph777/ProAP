@@ -19,7 +19,7 @@ public class ComplaintView {
     public static final String[] ALLOWED_PHOTO_TYPES = {"png", "jpg", "jpeg"};
     public static final int MAX_DESCRIPTION_LENGTH = 500;
 
-    // Complaint categories
+    // Complaint categories — tailored for AASTU campus context
     public static final String[] CATEGORIES = {
             "Plumbing",
             "Electrical",
@@ -28,6 +28,9 @@ public class ComplaintView {
             "Internet",
             "Cleaning",
             "Pest Control",
+            "Laboratory Equipment",
+            "Water Supply",
+            "Power Outage",
             "Other"
     };
 
@@ -48,7 +51,7 @@ public class ComplaintView {
     }
 
     /**
-     * Pre-fill form for a specific dormitory
+     * Pre-fill form for a specific dormitory/building
      */
     public void preSelectDorm(String dormName) {
         if (controller != null) {

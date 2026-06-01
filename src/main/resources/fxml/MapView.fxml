@@ -12,16 +12,19 @@
       padding="15">
 
     <HBox spacing="15" alignment="CENTER_LEFT">
-        <TextField fx:id="searchField" promptText="Search dorm or building..."
+        <TextField fx:id="searchField" promptText="Search building or zone..."
                    HBox.hgrow="ALWAYS" onKeyReleased="#handleSearch"/>
-        <ComboBox fx:id="filterComboBox" promptText="Filter by facility">
+        <ComboBox fx:id="filterComboBox" promptText="Filter by campus zone">
             <items>
                 <FXCollections fx:factory="observableArrayList">
                     <String fx:value="All"/>
-                    <String fx:value="North Campus"/>
-                    <String fx:value="South Campus"/>
-                    <String fx:value="East Campus"/>
-                    <String fx:value="West Campus"/>
+                    <String fx:value="Engineering Campus"/>
+                    <String fx:value="Natural Sciences Campus"/>
+                    <String fx:value="Social Sciences Campus"/>
+                    <String fx:value="Residential Area"/>
+                    <String fx:value="Administration"/>
+                    <String fx:value="Research Centers"/>
+                    <String fx:value="Library"/>
                 </FXCollections>
             </items>
         </ComboBox>
@@ -40,7 +43,7 @@
 
         <VBox styleClass="dorm-info-panel" spacing="10"
               padding="10" minWidth="250">
-            <Label text="Dormitory Information" styleClass="section-title"/>
+            <Label text="Building Information" styleClass="section-title"/>
             <Separator/>
             <ListView fx:id="dormListView" VBox.vgrow="ALWAYS"/>
             <Button text="Navigate To Selected" maxWidth="Infinity"

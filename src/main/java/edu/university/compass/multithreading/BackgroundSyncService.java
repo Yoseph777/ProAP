@@ -86,10 +86,21 @@ public class BackgroundSyncService {
             Platform.runLater(() -> {
                 syncedComplaints.setAll(updates);
                 DormInventoryDAO dao = new DormInventoryDAO();
-                // Update any inventory changes
+                // Update any inventory changes — use dormitoryCode (not dormName)
                 updates.forEach(c -> {
                     if ("RESOLVED".equals(c.getStatus())) {
-                        dao.updateRoomAvailability(c.getDormName(), 1);
+                        // FIX: Use getDormitoryCode() instead of getDormName()
+                        String buildingCode = c.getDormitoryCode();
+                        if (buildingCode != null && !buildingCode.isEmpty()) {
+                            dao.updateRoomAvailability(buildingCode, 1);
+                        } else {
+                            // Fallback: try to look up building code from dorm name
+                            String code = dao.getBuildingNameByCode(c.getDormName());
+                            if (code == null) {
+                                // dormName might actually be a code — try it directly
+                                dao.updateRoomAvailability(c.getDormName(), 1);
+                            }
+                        }
                     }
                 });
                 if (statusListener != null) {
@@ -101,7 +112,9 @@ public class BackgroundSyncService {
 
     private List<Complaint> fetchStatusUpdates() {
         // In real implementation, call network/API
-        return List.of();
+        // For now, fetch from local DB
+        DormInventoryDAO dao = new DormInventoryDAO();
+        return dao.getAllComplaints();
     }
 
     public void stopSync() {

@@ -17,7 +17,8 @@ import java.util.concurrent.ConcurrentHashMap;
 @CrossOrigin(origins = "*")
 public class WebController {
 
-    private final ConcurrentHashMap<String, Complaint> complaintStore = new ConcurrentHashMap<>();
+    // In-memory cache for quick lookups (synced with DB)
+    private final ConcurrentHashMap<String, Complaint> complaintCache = new ConcurrentHashMap<>();
     private final DormInventoryDAO dormDAO = new DormInventoryDAO();
     private final LocationMetadataDAO locationDAO = new LocationMetadataDAO();
 
@@ -36,24 +37,71 @@ public class WebController {
             complaint.setStatus("SUBMITTED");
         }
 
-        complaintStore.put(complaint.getId(), complaint);
+        if (complaint.getSeverity() == null || complaint.getSeverity().isEmpty()) {
+            complaint.setSeverity("low");
+        }
 
-        Map<String, Object> response = new HashMap<>();
-        response.put("success", true);
-        response.put("complaintId", complaint.getId());
-        response.put("message", "Complaint submitted successfully");
+        // Resolve dormitoryCode from dormName if code is missing
+        if ((complaint.getDormitoryCode() == null || complaint.getDormitoryCode().isEmpty())
+                && complaint.getDormName() != null && !complaint.getDormName().isEmpty()) {
+            // Try to find the building by name
+            List<DormLocation> dorms = dormDAO.getAllDormLocations();
+            for (DormLocation d : dorms) {
+                if (d.getBuildingName().equals(complaint.getDormName())) {
+                    complaint.setDormitoryCode(d.getBuildingCode());
+                    break;
+                }
+            }
+        }
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        // Resolve dormName from code if name is missing
+        if ((complaint.getDormName() == null || complaint.getDormName().isEmpty())
+                && complaint.getDormitoryCode() != null && !complaint.getDormitoryCode().isEmpty()) {
+            DormLocation dorm = dormDAO.getDormByCode(complaint.getDormitoryCode());
+            if (dorm != null) {
+                complaint.setDormName(dorm.getBuildingName());
+            }
+        }
+
+        // Persist to SQLite database
+        boolean success = dormDAO.insertComplaint(complaint);
+
+        if (success) {
+            // Update in-memory cache
+            complaintCache.put(complaint.getId(), complaint);
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("success", true);
+            response.put("complaintId", complaint.getId());
+            response.put("message", "Complaint submitted successfully");
+
+            return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        } else {
+            Map<String, Object> response = new HashMap<>();
+            response.put("success", false);
+            response.put("message", "Failed to persist complaint");
+
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+        }
     }
 
     @GetMapping("/complaints")
     public ResponseEntity<List<Complaint>> getAllComplaints() {
-        return ResponseEntity.ok(new ArrayList<>(complaintStore.values()));
+        // Fetch from SQLite database (persistent storage)
+        List<Complaint> complaints = dormDAO.getAllComplaints();
+        // Sync cache
+        complaintCache.clear();
+        complaints.forEach(c -> complaintCache.put(c.getId(), c));
+        return ResponseEntity.ok(complaints);
     }
 
     @GetMapping("/complaints/{id}")
     public ResponseEntity<Complaint> getComplaint(@PathVariable String id) {
-        Complaint complaint = complaintStore.get(id);
+        // Try cache first, then DB
+        Complaint complaint = complaintCache.get(id);
+        if (complaint == null) {
+            complaint = dormDAO.getComplaintById(id);
+        }
         if (complaint == null) {
             return ResponseEntity.notFound().build();
         }
@@ -65,18 +113,30 @@ public class WebController {
             @PathVariable String id,
             @RequestBody Map<String, String> statusUpdate) {
 
-        Complaint complaint = complaintStore.get(id);
-        if (complaint == null) {
-            return ResponseEntity.notFound().build();
+        String newStatus = statusUpdate.get("status");
+        if (newStatus == null) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("success", false, "message", "Status value required"));
         }
 
-        complaint.setStatus(statusUpdate.get("status"));
+        // Update in SQLite database
+        boolean success = dormDAO.updateComplaintStatus(id, newStatus);
 
-        Map<String, Object> response = new HashMap<>();
-        response.put("success", true);
-        response.put("newStatus", complaint.getStatus());
+        if (success) {
+            // Update cache
+            Complaint cached = complaintCache.get(id);
+            if (cached != null) {
+                cached.setStatus(newStatus);
+            }
 
-        return ResponseEntity.ok(response);
+            Map<String, Object> response = new HashMap<>();
+            response.put("success", true);
+            response.put("newStatus", newStatus);
+
+            return ResponseEntity.ok(response);
+        } else {
+            return ResponseEntity.notFound().build();
+        }
     }
 
     // ========== Dormitory Endpoints ==========
@@ -96,6 +156,7 @@ public class WebController {
         detail.put("buildingCode", buildingCode);
         detail.put("geoJson", geoJson);
         detail.put("inventory", dormDAO.getRoomInventory(buildingCode));
+        detail.put("complaints", dormDAO.getComplaintsByDormitory(buildingCode));
 
         return ResponseEntity.ok(detail);
     }
@@ -111,6 +172,8 @@ public class WebController {
                 .filter(d -> d.getBuildingName().toLowerCase()
                         .contains(query.toLowerCase()) ||
                         d.getBuildingCode().toLowerCase()
+                                .contains(query.toLowerCase()) ||
+                        d.getCampusZone().toLowerCase()
                                 .contains(query.toLowerCase()))
                 .toList();
 
@@ -124,7 +187,7 @@ public class WebController {
             @PathVariable String id,
             @RequestParam("file") MultipartFile file) {
 
-        Complaint complaint = complaintStore.get(id);
+        Complaint complaint = dormDAO.getComplaintById(id);
         if (complaint == null) {
             return ResponseEntity.notFound().build();
         }
@@ -139,7 +202,14 @@ public class WebController {
             java.nio.file.Files.createDirectories(uploadPath.getParent());
             file.transferTo(uploadPath.toFile());
 
-            complaint.setPhotoPath(uploadPath.toString());
+            // Update photo path in SQLite
+            dormDAO.updateComplaintPhoto(id, uploadPath.toString());
+
+            // Update cache
+            complaintCache.computeIfPresent(id, (k, c) -> {
+                c.setPhotoPath(uploadPath.toString());
+                return c;
+            });
 
             Map<String, Object> response = new HashMap<>();
             response.put("success", true);

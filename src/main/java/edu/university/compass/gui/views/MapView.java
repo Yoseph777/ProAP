@@ -14,15 +14,21 @@ public class MapView {
     private final Parent root;
     private final MapController controller;
 
-    // Map configuration constants
-    public static final double DEFAULT_LATITUDE = 40.7128;
-    public static final double DEFAULT_LONGITUDE = -74.0060;
-    public static final int DEFAULT_ZOOM = 15;
+    // Map configuration constants — AASTU Campus
+    // Addis Ababa Science and Technology University
+    // Kilinto, Akaki-Kality, Addis Ababa, Ethiopia
+    public static final double DEFAULT_LATITUDE = 8.8872;
+    public static final double DEFAULT_LONGITUDE = 38.8096;
+    public static final int DEFAULT_ZOOM = 16;
 
-    // Dormitory marker colors
-    public static final String COLOR_LOW_OCCUPANCY = "#4CAF50";   // Green
-    public static final String COLOR_MEDIUM_OCCUPANCY = "#FF9800"; // Orange
-    public static final String COLOR_HIGH_OCCUPANCY = "#f44336";   // Red
+    // Zone marker colors for AASTU campus
+    public static final String COLOR_ENGINEERING = "#4CAF50";       // Green
+    public static final String COLOR_NATURAL_SCIENCES = "#FF9800";  // Orange
+    public static final String COLOR_SOCIAL_SCIENCES = "#9C27B0";   // Purple
+    public static final String COLOR_RESIDENTIAL = "#795548";       // Brown
+    public static final String COLOR_ADMIN = "#2196F3";              // Blue
+    public static final String COLOR_RESEARCH = "#E91E63";           // Pink
+    public static final String COLOR_LIBRARY = "#00BCD4";           // Cyan
 
     public MapView() throws IOException {
         FXMLLoader loader = new FXMLLoader(

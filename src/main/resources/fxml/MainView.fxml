@@ -7,6 +7,7 @@
 
 <BorderPane xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
+            fx:id="rootPane"
             fx:controller="edu.university.compass.gui.controllers.MainController"
             styleClass="main-container">
 
@@ -23,13 +24,13 @@
                     <MenuItem text="Toggle Dark Mode" onAction="#handleToggleTheme"/>
                 </Menu>
                 <Menu text="Help">
-                    <MenuItem text="About COMPASS" onAction="#handleAbout"/>
+                    <MenuItem text="About AASTU COMPASS" onAction="#handleAbout"/>
                 </Menu>
             </MenuBar>
 
             <HBox styleClass="header-bar" spacing="20" alignment="CENTER_LEFT">
                 <ImageView fx:id="logoImage" fitHeight="32" fitWidth="32"/>
-                <Label text="COMPASS" styleClass="app-title"/>
+                <Label text="AASTU COMPASS" styleClass="app-title"/>
                 <Region HBox.hgrow="ALWAYS"/>
                 <Label fx:id="connectionStatus" styleClass="status-indicator"/>
                 <Label fx:id="lastSyncLabel" styleClass="sync-label"/>
@@ -57,7 +58,7 @@
             <ProgressIndicator fx:id="syncProgress" visible="false"
                                maxHeight="16" maxWidth="16"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Label fx:id="userInfo" text="Student | ID: 2024001"/>
+            <Label fx:id="userInfo" text="AASTU Student | ID: 2024001"/>
         </HBox>
     </bottom>
 </BorderPane>
