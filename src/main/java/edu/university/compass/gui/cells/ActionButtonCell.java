@@ -18,8 +18,8 @@ public class ActionButtonCell implements Callback<TableColumn<Complaint, Void>, 
             private final Button cancelBtn = new Button("✖ Cancel");
 
             {
-                viewBtn.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white; -fx-cursor: hand;");
-                cancelBtn.setStyle("-fx-background-color: #f44336; -fx-text-fill: white; -fx-cursor: hand;");
+                viewBtn.getStyleClass().addAll("action-btn", "action-btn-view");
+                cancelBtn.getStyleClass().addAll("action-btn", "action-btn-cancel");
 
                 viewBtn.setOnAction(e -> {
                     Complaint complaint = getTableView().getItems().get(getIndex());

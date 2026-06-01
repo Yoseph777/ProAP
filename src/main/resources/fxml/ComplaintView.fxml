@@ -20,8 +20,8 @@
         </columnConstraints>
 
         <!-- Dormitory -->
-        <Label text="Dormitory:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
-        <ComboBox fx:id="dormComboBox" promptText="Select your dormitory"
+        <Label text="Building:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+        <ComboBox fx:id="dormComboBox" promptText="Select building or dormitory"
                   GridPane.rowIndex="0" GridPane.columnIndex="1"
                   maxWidth="Infinity"/>
 
@@ -43,6 +43,9 @@
                     <String fx:value="Internet"/>
                     <String fx:value="Cleaning"/>
                     <String fx:value="Pest Control"/>
+                    <String fx:value="Laboratory Equipment"/>
+                    <String fx:value="Water Supply"/>
+                    <String fx:value="Power Outage"/>
                     <String fx:value="Other"/>
                 </FXCollections>
             </items>

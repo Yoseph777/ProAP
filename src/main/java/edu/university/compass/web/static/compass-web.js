@@ -5,6 +5,32 @@ let allDormData = [];
 let allComplaints = [];
 let selectedDorm = null;
 
+// ========== AASTU Campus Configuration ==========
+const AASTU_LAT = 8.8872;
+const AASTU_LON = 38.8096;
+const AASTU_ZOOM = 16;
+
+// Zone display name mapping
+const ZONE_LABELS = {
+    'engineering': 'Engineering Campus',
+    'natural_sciences': 'Natural Sciences Campus',
+    'social_sciences': 'Social Sciences Campus',
+    'residential': 'Residential Area',
+    'admin': 'Administration',
+    'research_coe': 'Research Centers',
+    'library': 'Library'
+};
+
+const ZONE_COLORS = {
+    'engineering': '#4CAF50',
+    'natural_sciences': '#FF9800',
+    'social_sciences': '#9C27B0',
+    'residential': '#795548',
+    'admin': '#2196F3',
+    'research_coe': '#E91E63',
+    'library': '#00BCD4'
+};
+
 // ========== Initialization ==========
 document.addEventListener('DOMContentLoaded', () => {
     initMap();
@@ -15,10 +41,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ========== Map Functions ==========
 function initMap() {
-    map = L.map('map').setView([40.7128, -74.0060], 15);
+    map = L.map('map').setView([AASTU_LAT, AASTU_LON], AASTU_ZOOM);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© OpenStreetMap contributors'
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Add AASTU campus label
+    L.marker([AASTU_LAT, AASTU_LON], {
+        icon: L.divIcon({
+            className: 'campus-label',
+            html: '<div style="background:#1a237e;color:white;padding:4px 8px;border-radius:4px;font-size:12px;font-weight:bold;white-space:nowrap;">AASTU Main Campus</div>',
+            iconSize: [150, 24],
+            iconAnchor: [75, 12]
+        })
     }).addTo(map);
 }
 
@@ -39,29 +75,35 @@ function renderMarkers(dorms) {
     markers = [];
 
     dorms.forEach(dorm => {
-        const occupancyRate = 1 - (dorm.availableRooms / dorm.totalRooms);
-        let color = '#4CAF50'; // Green
-        if (occupancyRate > 0.8) color = '#f44336'; // Red
-        else if (occupancyRate > 0.5) color = '#FF9800'; // Orange
+        const zoneColor = ZONE_COLORS[dorm.campusZone] || '#757575';
 
         const marker = L.circleMarker([dorm.latitude, dorm.longitude], {
             radius: 10,
-            fillColor: color,
+            fillColor: zoneColor,
             color: '#fff',
             weight: 2,
             opacity: 1,
             fillOpacity: 0.8
         }).addTo(map);
 
+        const zoneLabel = ZONE_LABELS[dorm.campusZone] || dorm.campusZone || 'Unknown';
+
         marker.bindPopup(`
             <strong>${dorm.buildingName}</strong><br>
             Code: ${dorm.buildingCode}<br>
+            Zone: ${zoneLabel}<br>
             Available: ${dorm.availableRooms}/${dorm.totalRooms}
         `);
 
         marker.on('click', () => showDormInfo(dorm));
         markers.push(marker);
     });
+
+    // Fit map to show all markers if there are any
+    if (markers.length > 0) {
+        const group = L.featureGroup(markers);
+        map.fitBounds(group.getBounds().pad(0.1));
+    }
 }
 
 function filterMarkers() {
@@ -73,7 +115,8 @@ function filterMarkers() {
     if (query) {
         filtered = filtered.filter(d =>
             d.buildingName.toLowerCase().includes(query) ||
-            d.buildingCode.toLowerCase().includes(query)
+            d.buildingCode.toLowerCase().includes(query) ||
+            (d.campusZone && ZONE_LABELS[d.campusZone]?.toLowerCase().includes(query))
         );
     }
 
@@ -94,8 +137,12 @@ function showDormInfo(dorm) {
     document.getElementById('totalRooms').textContent = dorm.totalRooms;
     document.getElementById('availableRooms').textContent = dorm.availableRooms;
 
-    const occupancyRate =
-        ((1 - dorm.availableRooms / dorm.totalRooms) * 100).toFixed(1);
+    const zoneLabel = ZONE_LABELS[dorm.campusZone] || dorm.campusZone || 'Unknown';
+    document.getElementById('campusZone').textContent = zoneLabel;
+
+    const occupancyRate = dorm.totalRooms > 0
+        ? ((1 - dorm.availableRooms / dorm.totalRooms) * 100).toFixed(1)
+        : 0;
     document.getElementById('occupancyRate').textContent = occupancyRate + '%';
 }
 
@@ -124,7 +171,7 @@ function navigateToDorm() {
                 }
 
                 window.currentRoute = L.polyline(routePoints, {
-                    color: '#2196F3',
+                    color: '#1a237e',
                     weight: 5,
                     dashArray: '10, 10'
                 }).addTo(map);
@@ -145,10 +192,11 @@ function navigateToDorm() {
 // ========== Complaint Functions ==========
 function populateDormSelect(dorms) {
     const select = document.getElementById('dormSelect');
-    select.innerHTML = '<option value="">Select dormitory...</option>';
+    select.innerHTML = '<option value="">Select building/dormitory...</option>';
     dorms.forEach(d => {
+        const zoneLabel = ZONE_LABELS[d.campusZone] || '';
         select.innerHTML +=
-            `<option value="${d.buildingCode}">${d.buildingName}</option>`;
+            `<option value="${d.buildingCode}">${d.buildingName} (${zoneLabel})</option>`;
     });
 }
 
@@ -169,8 +217,9 @@ async function submitComplaint(event) {
     event.preventDefault();
 
     const complaint = {
+        dormitoryCode: document.getElementById('dormSelect').value,
         dormName: document.getElementById('dormSelect')
-            .selectedOptions[0].text,
+            .selectedOptions[0].textContent.split(' (')[0],
         roomNumber: document.getElementById('roomInput').value,
         category: document.getElementById('categorySelect').value,
         description: document.getElementById('descriptionInput').value,
@@ -257,7 +306,7 @@ function renderComplaintsTable(complaints) {
     tbody.innerHTML = complaints.map(c => `
         <tr>
             <td>${c.id || 'N/A'}</td>
-            <td>${c.dormName || 'N/A'}</td>
+            <td>${c.dormName || c.dormitoryCode || 'N/A'}</td>
             <td>${c.roomNumber || 'N/A'}</td>
             <td>${c.category || 'N/A'}</td>
             <td><span class="status-badge status-${(c.status || '').toLowerCase()}">
@@ -266,9 +315,9 @@ function renderComplaintsTable(complaints) {
                 new Date(c.submittedAt).toLocaleString() : 'N/A'}</td>
             <td>
                 <button onclick="viewComplaint('${c.id}')"
-                        class="btn-small">👁</button>
+                        class="btn-small">👁 View</button>
                 <button onclick="cancelComplaint('${c.id}')"
-                        class="btn-small danger">✖</button>
+                        class="btn-small danger">✖ Cancel</button>
             </td>
         </tr>
     `).join('');
@@ -287,6 +336,7 @@ function filterComplaints() {
         filtered = filtered.filter(c =>
             (c.id || '').toLowerCase().includes(query) ||
             (c.dormName || '').toLowerCase().includes(query) ||
+            (c.dormitoryCode || '').toLowerCase().includes(query) ||
             (c.roomNumber || '').toLowerCase().includes(query)
         );
     }
@@ -303,12 +353,17 @@ async function viewComplaint(id) {
         const response = await fetch(`/api/complaints/${id}`);
         const complaint = await response.json();
 
+        const severity = complaint.severity || 'low';
+        const assignedTo = complaint.assignedTo || 'Unassigned';
+
         alert(`
             Complaint #${complaint.id}
-            Dormitory: ${complaint.dormName}
+            Building: ${complaint.dormName || complaint.dormitoryCode || 'N/A'}
             Room: ${complaint.roomNumber}
             Category: ${complaint.category}
+            Severity: ${severity}
             Status: ${complaint.status}
+            Assigned To: ${assignedTo}
             Description: ${complaint.description}
             ${complaint.photoPath ? 'Photo: ' + complaint.photoPath : ''}
         `);
@@ -334,10 +389,11 @@ async function cancelComplaint(id) {
 
 function exportReport() {
     const csv = [
-        'ID,Dormitory,Room,Category,Status,Description,Submitted',
+        'ID,Building Code,Building Name,Room,Category,Severity,Status,Description,Assigned To,Submitted',
         ...allComplaints.map(c =>
-            `"${c.id}","${c.dormName}","${c.roomNumber}",` +
-            `"${c.category}","${c.status}","${c.description}","${c.submittedAt}"`
+            `"${c.id}","${c.dormitoryCode || ''}","${c.dormName || ''}",` +
+            `"${c.roomNumber}","${c.category}","${c.severity || 'low'}",` +
+            `"${c.status}","${c.description}","${c.assignedTo || ''}","${c.submittedAt}"`
         )
     ].join('\n');
 
@@ -345,7 +401,7 @@ function exportReport() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `compass_report_${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `aastu_compass_report_${new Date().toISOString().split('T')[0]}.csv`;
     a.click();
     URL.revokeObjectURL(url);
 }

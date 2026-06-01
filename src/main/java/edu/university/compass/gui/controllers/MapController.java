@@ -32,10 +32,25 @@ public class MapController {
     // Coordinates mapping (lat/lon -> canvas x/y)
     private double scaleX, scaleY, offsetX, offsetY;
 
+    // Zone color mapping for AASTU campus
+    private static final String ZONE_ENGINEERING = "engineering";
+    private static final String ZONE_NATURAL_SCIENCES = "natural_sciences";
+    private static final String ZONE_SOCIAL_SCIENCES = "social_sciences";
+    private static final String ZONE_RESIDENTIAL = "residential";
+    private static final String ZONE_ADMIN = "admin";
+    private static final String ZONE_RESEARCH = "research_coe";
+    private static final String ZONE_LIBRARY = "library";
+
     @FXML
     public void initialize() {
         gc = mapCanvas.getGraphicsContext2D();
-        campusMapImage = new Image("/images/campus_map.png");
+
+        // Try to load campus map image; if not found, draw blank background
+        try {
+            campusMapImage = new Image("/images/campus_map.png");
+        } catch (Exception e) {
+            campusMapImage = null;
+        }
 
         // Setup canvas click handler
         mapCanvas.setOnMouseClicked(this::handleCanvasClick);
@@ -57,7 +72,8 @@ public class MapController {
         // Populate list view
         dormListView.getItems().setAll(
                 dormLocations.stream()
-                        .map(d -> d.getBuildingName() + " (" + d.getAvailableRooms()
+                        .map(d -> d.getBuildingName() + " [" + d.getBuildingCode() + "] ("
+                                + d.getAvailableRooms()
                                 + "/" + d.getTotalRooms() + " available)")
                         .collect(Collectors.toList())
         );
@@ -83,50 +99,71 @@ public class MapController {
     private void drawMap() {
         gc.clearRect(0, 0, mapCanvas.getWidth(), mapCanvas.getHeight());
 
-        // Draw the campus map as background
-        gc.drawImage(campusMapImage, 0, 0,
-                mapCanvas.getWidth(), mapCanvas.getHeight());
+        // Draw the campus map as background if available
+        if (campusMapImage != null && !campusMapImage.isError()) {
+            gc.drawImage(campusMapImage, 0, 0,
+                    mapCanvas.getWidth(), mapCanvas.getHeight());
+        } else {
+            // Draw a subtle background for AASTU campus
+            gc.setFill(Color.web("#E8F5E9"));
+            gc.fillRect(0, 0, mapCanvas.getWidth(), mapCanvas.getHeight());
 
-        // Draw each dormitory as an interactive marker
+            // Draw campus boundary outline
+            gc.setStroke(Color.web("#BDBDBD"));
+            gc.setLineWidth(1);
+            gc.strokeRect(20, 20, mapCanvas.getWidth() - 40, mapCanvas.getHeight() - 40);
+
+            // Campus label
+            gc.setFill(Color.web("#757575"));
+            gc.setFont(Font.font("Arial", 14));
+            gc.fillText("AASTU Campus - Kilinto, Addis Ababa", 30, 40);
+        }
+
+        // Draw each building as an interactive marker
         for (DormLocation dorm : filteredLocations) {
             drawDormMarker(dorm);
         }
+    }
+
+    private Color getZoneColor(String campusZone) {
+        if (campusZone == null) return Color.GRAY;
+        return switch (campusZone) {
+            case ZONE_ENGINEERING -> Color.web("#4CAF50");       // Green
+            case ZONE_NATURAL_SCIENCES -> Color.web("#FF9800"); // Orange
+            case ZONE_SOCIAL_SCIENCES -> Color.web("#9C27B0");  // Purple
+            case ZONE_RESIDENTIAL -> Color.web("#795548");       // Brown
+            case ZONE_ADMIN -> Color.web("#2196F3");             // Blue
+            case ZONE_RESEARCH -> Color.web("#E91E63");          // Pink
+            case ZONE_LIBRARY -> Color.web("#00BCD4");           // Cyan
+            default -> Color.GRAY;
+        };
     }
 
     private void drawDormMarker(DormLocation dorm) {
         double x = dorm.getLongitude() * scaleX + offsetX;
         double y = -dorm.getLatitude() * scaleY + offsetY;
 
-        // Color based on availability (guard against division by zero)
-        int total = dorm.getTotalRooms();
-        double occupancyRate = total > 0
-                ? 1.0 - (double) dorm.getAvailableRooms() / total
-                : 0.0;
-        Color markerColor;
-        if (occupancyRate < 0.5) {
-            markerColor = Color.GREEN;
-        } else if (occupancyRate < 0.8) {
-            markerColor = Color.ORANGE;
-        } else {
-            markerColor = Color.RED;
-        }
+        Color markerColor = getZoneColor(dorm.getCampusZone());
 
         // Draw pin shape
         gc.setFill(markerColor);
         gc.fillOval(x - 8, y - 22, 16, 16);
+
+        // Draw pin point
         gc.fillPolygon(
                 new double[]{x - 6, x, x + 6},
                 new double[]{y - 8, y, y - 8},
                 3
         );
 
+        // Draw white inner circle
+        gc.setFill(Color.WHITE);
+        gc.fillOval(x - 4, y - 18, 8, 8);
+
         // Draw building code label
         gc.setFill(Color.BLACK);
-        gc.setFont(Font.font("Arial Bold", 10));
-        gc.fillText(dorm.getBuildingCode(), x - 12, y + 18);
-
-        // Store x,y on the model for hit detection
-        // (simplified - in real code use a map or property)
+        gc.setFont(Font.font("Arial Bold", 9));
+        gc.fillText(dorm.getBuildingCode(), x - 14, y + 16);
     }
 
     @FXML
@@ -137,7 +174,8 @@ public class MapController {
         } else {
             filteredLocations = dormLocations.stream()
                     .filter(d -> d.getBuildingName().toLowerCase().contains(query)
-                            || d.getBuildingCode().toLowerCase().contains(query))
+                            || d.getBuildingCode().toLowerCase().contains(query)
+                            || d.getCampusZone().toLowerCase().contains(query))
                     .collect(Collectors.toList());
         }
         applyFilter();
@@ -146,19 +184,36 @@ public class MapController {
     private void applyFilter() {
         String campus = filterComboBox.getValue();
         if (campus != null && !"All".equals(campus)) {
-            // Filter by campus region (simplified)
-            filteredLocations = filteredLocations.stream()
-                    .filter(d -> d.getBuildingName().contains(campus))
-                    .collect(Collectors.toList());
+            // Map display names to zone values for proper filtering
+            String zoneValue = mapDisplayToZone(campus);
+            if (zoneValue != null) {
+                filteredLocations = filteredLocations.stream()
+                        .filter(d -> zoneValue.equals(d.getCampusZone()))
+                        .collect(Collectors.toList());
+            }
         }
         drawMap();
         updateListView();
     }
 
+    private String mapDisplayToZone(String displayName) {
+        return switch (displayName) {
+            case "Engineering Campus" -> ZONE_ENGINEERING;
+            case "Natural Sciences Campus" -> ZONE_NATURAL_SCIENCES;
+            case "Social Sciences Campus" -> ZONE_SOCIAL_SCIENCES;
+            case "Residential Area" -> ZONE_RESIDENTIAL;
+            case "Administration" -> ZONE_ADMIN;
+            case "Research Centers" -> ZONE_RESEARCH;
+            case "Library" -> ZONE_LIBRARY;
+            default -> null;
+        };
+    }
+
     private void updateListView() {
         dormListView.getItems().setAll(
                 filteredLocations.stream()
-                        .map(d -> d.getBuildingName() + " (" + d.getAvailableRooms()
+                        .map(d -> d.getBuildingName() + " [" + d.getBuildingCode() + "] ("
+                                + d.getAvailableRooms()
                                 + "/" + d.getTotalRooms() + " available)")
                         .collect(Collectors.toList())
         );
@@ -188,7 +243,8 @@ public class MapController {
             if (Math.hypot(event.getX() - dx, event.getY() - dy) < 12) {
                 tooltipLabel.setText(dorm.getBuildingName()
                         + "\nAvailable: " + dorm.getAvailableRooms()
-                        + "/" + dorm.getTotalRooms());
+                        + "/" + dorm.getTotalRooms()
+                        + "\nZone: " + dorm.getCampusZone());
                 tooltipLabel.setVisible(true);
                 tooltipLabel.setLayoutX(event.getX() + 15);
                 tooltipLabel.setLayoutY(event.getY() - 10);
@@ -200,15 +256,30 @@ public class MapController {
 
     private void showDormInfo(DormLocation dorm) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Dormitory Information");
+        alert.setTitle("Building Information");
         alert.setHeaderText(dorm.getBuildingName() + " [" + dorm.getBuildingCode() + "]");
         String facilities = dorm.getFacilities();
         alert.setContentText(
-                "Total Rooms: " + dorm.getTotalRooms() + "\n" +
+                "Campus Zone: " + formatZoneName(dorm.getCampusZone()) + "\n" +
+                        "Total Rooms: " + dorm.getTotalRooms() + "\n" +
                         "Available: " + dorm.getAvailableRooms() + "\n" +
                         "Facilities: " + (facilities != null && !facilities.isEmpty() ? facilities : "N/A")
         );
         alert.showAndWait();
+    }
+
+    private String formatZoneName(String zone) {
+        if (zone == null) return "N/A";
+        return switch (zone) {
+            case "engineering" -> "College of Engineering";
+            case "natural_sciences" -> "College of Natural & Applied Sciences";
+            case "social_sciences" -> "College of Social Sciences & Humanities";
+            case "residential" -> "Residential Area";
+            case "admin" -> "Administration";
+            case "research_coe" -> "Center of Excellence";
+            case "library" -> "Library";
+            default -> zone;
+        };
     }
 
     @FXML

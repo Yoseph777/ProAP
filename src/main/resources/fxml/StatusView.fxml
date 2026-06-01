@@ -52,6 +52,11 @@
                     <PropertyValueFactory property="category"/>
                 </cellValueFactory>
             </TableColumn>
+            <TableColumn text="Severity" prefWidth="90">
+                <cellValueFactory>
+                    <PropertyValueFactory property="severity"/>
+                </cellValueFactory>
+            </TableColumn>
             <TableColumn text="Status" prefWidth="120">
                 <cellValueFactory>
                     <PropertyValueFactory property="status"/>

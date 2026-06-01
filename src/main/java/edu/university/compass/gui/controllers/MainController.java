@@ -134,21 +134,33 @@ public class MainController {
     @FXML
     private void handleAbout() {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("About COMPASS");
-        alert.setHeaderText("COMPASS v1.0");
+        alert.setTitle("About AASTU COMPASS");
+        alert.setHeaderText("AASTU COMPASS v1.0");
         alert.setContentText("""
-            COMPASS - Complaint, Pathway, And Support Services
+            AASTU COMPASS - Complaint, Pathway, And Support Services
 
-            A comprehensive campus facility management system.
+            A comprehensive campus facility management system for
+            Addis Ababa Science & Technology University.
+
+            Campus Zones:
+            • College of Engineering
+            • College of Natural Sciences
+            • College of Social Sciences
+            • Residential Area
+            • Administration
+            • Research Centers of Excellence
+            • Library
 
             Features:
-            • Interactive Campus Map with Dormitory Locations
+            • Interactive Campus Map with Building Locations
             • Real-time Complaint Submission & Tracking
             • Photo Upload & Maintenance Reports
             • Background Status Synchronization
+            • Zone-based Navigation & Filtering
 
-            Developed by: University SE Junior Project Team
-            © 2024 University COMPASS Project
+            © 2024 AASTU COMPASS Project
+            Addis Ababa Science & Technology University
+            Kilinto, Akaki-Kality, Addis Ababa
             """);
         alert.showAndWait();
     }

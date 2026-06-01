@@ -3,19 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>COMPASS - Web Portal</title>
+    <title>AASTU COMPASS - Web Portal</title>
     <link rel="stylesheet" href="/css/compass-web.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>
 </head>
 <body>
 <nav class="navbar">
     <div class="nav-brand">
-        <span class="logo">🧭</span>
-        <h1>COMPASS</h1>
+        <span class="logo">🏗️</span>
+        <h1>AASTU COMPASS</h1>
+        <span class="nav-subtitle">Addis Ababa Science & Technology University</span>
     </div>
     <div class="nav-links">
-        <a href="#map" class="active" onclick="showTab('map')">🗺 Map</a>
+        <a href="#map" class="active" onclick="showTab('map')">🗺️ Map</a>
         <a href="#report" onclick="showTab('report')">📝 Report</a>
         <a href="#status" onclick="showTab('status')">📊 Status</a>
     </div>
@@ -30,14 +32,17 @@
     <section id="mapTab" class="tab-content active">
         <div class="map-controls">
             <input type="text" id="mapSearch"
-                   placeholder="🔍 Search buildings..."
+                   placeholder="🔍 Search buildings, departments..."
                    oninput="filterMarkers()">
             <select id="campusFilter" onchange="filterMarkers()">
                 <option value="all">All Campus</option>
-                <option value="north">North Campus</option>
-                <option value="south">South Campus</option>
-                <option value="east">East Campus</option>
-                <option value="west">West Campus</option>
+                <option value="engineering">Engineering Campus</option>
+                <option value="natural_sciences">Natural Sciences Campus</option>
+                <option value="social_sciences">Social Sciences Campus</option>
+                <option value="residential">Residential Area</option>
+                <option value="admin">Administration</option>
+                <option value="research_coe">Research Centers</option>
+                <option value="library">Library</option>
             </select>
         </div>
         <div id="map" class="map-container"></div>
@@ -56,6 +61,10 @@
                     <span class="stat-label">Occupancy</span>
                     <span id="occupancyRate" class="stat-value">0%</span>
                 </div>
+                <div class="stat">
+                    <span class="stat-label">Campus Zone</span>
+                    <span id="campusZone" class="stat-value zone-label">—</span>
+                </div>
             </div>
             <button onclick="navigateToDorm()" class="btn primary">
                 🚶 Navigate Here
@@ -70,17 +79,18 @@
     <section id="reportTab" class="tab-content">
         <div class="form-container">
             <h2>Report a Maintenance Issue</h2>
+            <p class="form-subtitle">Addis Ababa Science and Technology University</p>
             <form id="complaintForm" onsubmit="submitComplaint(event)">
                 <div class="form-group">
-                    <label for="dormSelect">Dormitory</label>
+                    <label for="dormSelect">Building / Dormitory</label>
                     <select id="dormSelect" required>
-                        <option value="">Select dormitory...</option>
+                        <option value="">Select building...</option>
                     </select>
                 </div>
                 <div class="form-group">
                     <label for="roomInput">Room Number</label>
                     <input type="text" id="roomInput"
-                           placeholder="e.g., A-204" required>
+                           placeholder="e.g., E-102" required>
                 </div>
                 <div class="form-group">
                     <label for="categorySelect">Category</label>
@@ -93,6 +103,9 @@
                         <option>Internet</option>
                         <option>Cleaning</option>
                         <option>Pest Control</option>
+                        <option>Laboratory Equipment</option>
+                        <option>Water Supply</option>
+                        <option>Power Outage</option>
                         <option>Other</option>
                     </select>
                 </div>
@@ -159,7 +172,7 @@
                 <thead>
                 <tr>
                     <th>ID</th>
-                    <th>Dormitory</th>
+                    <th>Building</th>
                     <th>Room</th>
                     <th>Category</th>
                     <th>Status</th>
@@ -182,6 +195,11 @@
         </div>
     </section>
 </main>
+
+<footer class="site-footer">
+    <p>AASTU COMPASS — Complaint, Pathway, And Support Services</p>
+    <p>Addis Ababa Science and Technology University © 2024</p>
+</footer>
 
 <script src="/js/compass-web.js"></script>
 </body>
